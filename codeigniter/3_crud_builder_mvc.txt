@@ -1,0 +1,148 @@
+Perform CRUD (Create, Read, Update, Delete) operations in CodeIgniter using Query Builder with MVC structure.
+
+download codeigniter 4 then change in.env then D:\XAMPP\php\php.exe spark serve
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+app/ModelsUserModel.php
+
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class UserModel extends Model
+{
+    protected $table = 'users';
+    protected $primaryKey = 'id';
+
+    protected $allowedFields = ['name', 'email'];
+}
+
+
+app/Controllers/User.php
+
+<?php
+
+namespace App\Controllers;
+
+use App\Models\UserModel;
+
+class User extends BaseController
+{
+    public function index()
+    {
+        $model = new UserModel();
+        $data['users'] = $model->findAll();
+
+        return view('user_list', $data);
+    }
+
+    public function create()
+    {
+        return view('user_form');
+    }
+
+    public function store()
+    {
+        $model = new UserModel();
+
+        $model->save([
+            'name'  => $this->request->getPost('name'),
+            'email' => $this->request->getPost('email')
+        ]);
+
+        return redirect()->to('/user');
+    }
+
+    public function edit($id)
+    {
+        $model = new UserModel();
+        $data['user'] = $model->find($id);
+
+        return view('user_edit', $data);
+    }
+
+    public function update($id)
+    {
+        $model = new UserModel();
+
+        $model->update($id, [
+            'name'  => $this->request->getPost('name'),
+            'email' => $this->request->getPost('email')
+        ]);
+
+        return redirect()->to('/user');
+    }
+
+    public function delete($id)
+    {
+        $model = new UserModel();
+        $model->delete($id);
+
+        return redirect()->to('/user');
+    }
+}
+
+
+Views/user_list.php
+
+<h2>User List</h2>
+<a href="/user/create">Add User</a>
+
+<table border="1">
+<tr>
+    <th>ID</th>
+    <th>Name</th>
+    <th>Email</th>
+    <th>Action</th>
+</tr>
+
+<?php foreach ($users as $u): ?>
+<tr>
+    <td><?= $u['id'] ?></td>
+    <td><?= $u['name'] ?></td>
+    <td><?= $u['email'] ?></td>
+    <td>
+        <a href="/user/edit/<?= $u['id'] ?>">Edit</a>
+        <a href="/user/delete/<?= $u['id'] ?>">Delete</a>
+    </td>
+</tr>
+<?php endforeach; ?>
+</table>
+
+user_form.php
+
+<h2>Add User</h2>
+
+<form method="post" action="/user/store">
+    Name: <input type="text" name="name"><br>
+    Email: <input type="email" name="email"><br>
+    <button type="submit">Save</button>
+</form>
+
+user_edit.php
+
+<h2>Edit User</h2>
+
+<form method="post" action="/user/update/<?= $user['id'] ?>">
+    Name: <input type="text" name="name" value="<?= $user['name'] ?>"><br>
+    Email: <input type="email" name="email" value="<?= $user['email'] ?>"><br>
+    <button type="submit">Update</button>
+</form>
+
+
+routes.php
+
+$routes->get('/user', 'User::index');
+$routes->get('/user/create', 'User::create');
+$routes->post('/user/store', 'User::store');
+$routes->get('/user/edit/(:num)', 'User::edit/$1');
+$routes->post('/user/update/(:num)', 'User::update/$1');
+$routes->get('/user/delete/(:num)', 'User::delete/$1');

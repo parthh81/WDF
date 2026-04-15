@@ -1,0 +1,186 @@
+composer create-project laravel/laravel:^10.0 laravel_app
+
+Develop a Student Management System in Laravel implementing CRUD operations.
+Use resource controller, model, routes, migrations and Blade views to perform Create, Read, Update, and Delete operations.
+
+php artisan make:model Student -m
+
+database/migrations/xxxx_create_students_table.php
+
+public function up()
+{
+    Schema::create('students', function (Blueprint $table) {
+        $table->id();
+        $table->string('name');
+        $table->string('email');
+        $table->timestamps();
+    });
+}
+
+php artisan migrate
+
+app/Models/Student.php
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Student extends Model
+{
+    protected $fillable = ['name', 'email'];
+}
+
+php artisan make:controller StudentController --resource
+
+app/Http/Controllers/StudentController.php
+
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\Student;
+
+class StudentController extends Controller
+{
+    public function index()
+    {
+        $students = Student::all();
+        return view('students.index', compact('students'));
+    }
+
+    public function create()
+    {
+        return view('students.create');
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|min:3',
+            'email' => 'required|email'
+        ]);
+
+        Student::create($request->all());
+
+        return redirect()->route('students.index')
+            ->with('success', 'Student added successfully');
+    }
+
+    public function edit($id)
+    {
+        $student = Student::findOrFail($id);
+        return view('students.edit', compact('student'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $student = Student::findOrFail($id);
+
+        $request->validate([
+            'name' => 'required|min:3',
+            'email' => 'required|email'
+        ]);
+
+        $student->update($request->all());
+
+        return redirect()->route('students.index')
+            ->with('success', 'Student updated successfully');
+    }
+
+    public function destroy($id)
+    {
+        Student::destroy($id);
+
+        return redirect()->route('students.index')
+            ->with('success', 'Student deleted successfully');
+    }
+}
+
+
+routes/web.php
+
+use App\Http\Controllers\StudentController;
+
+Route::resource('students', StudentController::class);
+
+
+esources/views/students/index.blade.php
+
+<h2>Student List</h2>
+
+@if(session('success'))
+    <p style="color:green;">{{ session('success') }}</p>
+@endif
+
+<a href="{{ route('students.create') }}">Add Student</a>
+
+<table border="1">
+<tr>
+    <th>ID</th>
+    <th>Name</th>
+    <th>Email</th>
+    <th>Action</th>
+</tr>
+
+@foreach($students as $student)
+<tr>
+    <td>{{ $student->id }}</td>
+    <td>{{ $student->name }}</td>
+    <td>{{ $student->email }}</td>
+    <td>
+        <a href="{{ route('students.edit', $student->id) }}">Edit</a>
+
+        <form action="{{ route('students.destroy', $student->id) }}" method="POST" style="display:inline;">
+            @csrf
+            @method('DELETE')
+            <button type="submit">Delete</button>
+        </form>
+    </td>
+</tr>
+@endforeach
+</table>
+
+5.2 Create View
+
+<h2>Add Student</h2>
+
+@if($errors->any())
+    <ul style="color:red;">
+        @foreach($errors->all() as $error)
+            <li>{{ $error }}</li>
+        @endforeach
+    </ul>
+@endif
+
+<form method="POST" action="{{ route('students.store') }}">
+    @csrf
+
+    Name:
+    <input type="text" name="name"><br><br>
+
+    Email:
+    <input type="text" name="email"><br><br>
+
+    <button type="submit">Submit</button>
+</form>
+
+
+5.3 Edit View
+
+<h2>Edit Student</h2>
+
+<form method="POST" action="{{ route('students.update', $student->id) }}">
+    @csrf
+    @method('PUT')
+
+    Name:
+    <input type="text" name="name" value="{{ $student->name }}"><br><br>
+
+    Email:
+    <input type="text" name="email" value="{{ $student->email }}"><br><br>
+
+    <button type="submit">Update</button>
+</form>

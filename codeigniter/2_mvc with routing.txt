@@ -1,0 +1,94 @@
+Develop a CodeIgniter application using Controller, Model, and View with routing. Demonstrate default, custom, and parameter routing.
+
+download codeigniter 4 then change in.env then D:\XAMPP\php\php.exe spark serve
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+app/Models/UserModel.php
+
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class UserModel extends Model
+{
+    protected $table = 'users';
+    protected $primaryKey = 'id';
+
+    protected $allowedFields = ['name', 'email'];
+}
+
+app/Controllers/User.php
+
+<?php
+
+namespace App\Controllers;
+
+use App\Models\UserModel;
+
+class User extends BaseController
+{
+    // Default method
+    public function index()
+    {
+        $model = new UserModel();
+        $data['users'] = $model->findAll();
+
+        return view('user_list', $data);
+    }
+
+    // Custom route method
+    public function about()
+    {
+        return "This is About Page (Custom Route)";
+    }
+
+    // Parameter route method
+    public function detail($id)
+    {
+        $model = new UserModel();
+        $data['user'] = $model->find($id);
+
+        return view('user_detail', $data);
+    }
+}
+
+
+Views/user_list.php
+
+<h2>User List</h2>
+
+<ul>
+<?php foreach ($users as $u): ?>
+    <li>
+        <?= $u['name'] ?> -
+        <a href="<?= base_url('user/detail/'.$u['id']) ?>">View</a>
+    </li>
+<?php endforeach; ?>
+</ul>
+
+
+user_detail.php
+
+<h2>User Detail</h2>
+
+<p>ID: <?= $user['id'] ?></p>
+<p>Name: <?= $user['name'] ?></p>
+<p>Email: <?= $user['email'] ?></p>
+
+
+
+routes.php
+
+$routes->get('/', 'User::index');                     // DEFAULT ROUTE
+
+$routes->get('/about', 'User::about');                // CUSTOM ROUTE
+
+$routes->get('/user/detail/(:num)', 'User::detail/$1'); // PARAMETER ROUTE

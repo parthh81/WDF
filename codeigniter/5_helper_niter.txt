@@ -1,0 +1,64 @@
+Use built-in helpers and create a custom helper in CodeIgniter for reusable functions in controller or view.
+
+download codeigniter 4 then change in.env then D:\XAMPP\php\php.exe spark serve
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+app/Helpers/my_helper.php
+
+<?php
+
+function greet($name)
+{
+    return "Hello, " . ucfirst($name);
+}
+
+function format_email($email)
+{
+    return strtolower(trim($email));
+}
+
+app/Controllers/User.php
+
+<?php
+
+namespace App\Controllers;
+
+class User extends BaseController
+{
+    public function index()
+    {
+        // Load helpers
+        helper(['url', 'form', 'my']);
+
+        // Use helper in controller
+        $data['message'] = greet('student');
+
+        return view('test_view', $data);
+    }
+}
+
+app/Views/test_view.php
+
+<h2>Helper Example</h2>
+
+<p><?= $message ?></p>
+
+<p><?= greet('developer') ?></p>
+
+<p><?= format_email(' TEST@MAIL.COM ') ?></p>
+
+<a href="<?= base_url() ?>">Home</a>
+
+
+
+routes.php
+
+<?php
+
+$routes->get('/', 'User::index');

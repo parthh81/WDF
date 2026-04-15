@@ -1,0 +1,103 @@
+Implement form handling and basic error handling using validation library, helpers, sessions, and cookies.
+
+download codeigniter 4 then change in.env then D:\XAMPP\php\php.exe spark serve
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+app/Models/UserModel.php
+
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class UserModel extends Model
+{
+    protected $table = 'users';
+    protected $primaryKey = 'id';
+
+    protected $allowedFields = ['name', 'email'];
+}
+
+app/Controllers/User.php
+
+<?php
+
+namespace App\Controllers;
+
+class User extends BaseController
+{
+    public function create()
+    {
+        helper(['form']);
+
+        if (!$this->validate([
+            'name' => 'required|min_length[3]',
+            'email' => 'required|valid_email'
+        ])) {
+
+            return view('user_form', [
+                'validation' => $this->validator
+            ]);
+
+        } else {
+
+            $model = new \App\Models\UserModel();
+
+            $model->save([
+                'name'  => $this->request->getPost('name'),
+                'email' => $this->request->getPost('email')
+            ]);
+
+            session()->setFlashdata('success', 'User added successfully!');
+
+            return redirect()->to('/user/create');
+        }
+    }
+}
+
+Views/user_form.php
+
+<h2>Add User</h2>
+
+<!-- Validation Errors -->
+<?php if(isset($validation)): ?>
+    <?= $validation->listErrors() ?>
+<?php endif; ?>
+
+<!-- Success Message -->
+<?php if(session()->getFlashdata('success')): ?>
+    <p style="color:green;">
+        <?= session()->getFlashdata('success') ?>
+    </p>
+<?php endif; ?>
+
+<form method="post" action="/user/create">
+
+    Name:
+    <input type="text" name="name"><br>
+
+    Email:
+    <input type="text" name="email"><br>
+
+    <button type="submit">Submit</button>
+</form>
+
+
+routes.php
+
+<?php
+
+use CodeIgniter\Router\RouteCollection;
+
+/**
+ * @var RouteCollection $routes
+ */
+$routes->match(['get','post'], '/user/create', 'User::create');
+$routes->get('/', 'User::create');
